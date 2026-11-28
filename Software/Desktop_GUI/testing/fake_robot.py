@@ -1,6 +1,4 @@
 
-import roslibpy
-
 
 class FakeModule:
     
@@ -51,11 +49,18 @@ class FakeRobot:
         """
         
         self.robot_velocity = cmd
-        # Update each module: Do later, for now we'll just let the fake robot echo back the commanded velocity and a constant voltage. 
+ 
         self.message["bot_state"]["velocity"] = self.robot_velocity
         self.message["bot_state"]["voltage"] = self.voltage
         self.message["bot_state"]["active_devices"] = [module is not None for module in self.connected_modules]
         self.message["bot_state"]["device_ids"] = [module.id if module is not None else 0 for module in self.connected_modules] 
+        
+        vx, vy = self.robot_velocity["linear"]["x"], self.robot_velocity["linear"]["y"]
+        wz = self.robot_velocity["angular"]["z"]
+        
+        
+        self.message["rosout"] = {"level": 20, "name": "fake-kickbrain", "msg": f"vx:{vx}, vy:{vy}, wz:{wz}", "topics": []}
+        # Update each module: Do later, for now we'll just let the fake robot echo back the commanded velocity and a constant voltage.
         # for module in self.connected_modules:
         #     if module is not None:
         #         module.update()

@@ -59,8 +59,8 @@ class ROS_StreamWorker(QObject):
         # Set to publish to cmd_vel topic
         self.cmd_vel_publisher = roslibpy.Topic(self.client, "/cmd_vel", 'geometry_msgs/Twist')
         self.cmd_vel_publisher.advertise()
-        
         self.cmd_vel_active.emit(self.cmd_vel_publisher.is_advertised)
+
         
 
     def _bot_state_callback(self, message: dict):
@@ -145,6 +145,7 @@ class ROS_StreamWorker(QObject):
     def _velocity_msg_callback(self, velocity:dict[str,dict[str,float]]):
         #Send the new velocity command to the device 
         self.cmd_vel_publisher.publish(velocity)
+        self.last_velocity = velocity  # Store the last velocity command for use in the fake robot update
         
     
     def push_params(self, params: dict):    
