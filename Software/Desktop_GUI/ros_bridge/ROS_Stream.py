@@ -39,6 +39,8 @@ class ROS_StreamWorker(QObject):
         self.bot_state_subscriber = None
         self.rosout_subscriber = None
         self.cmd_vel_publisher = None
+        
+        self._last_velocity = {"linear":{"x":0.0, "y":0.0, "z":0.0}, "angular":{"x":0.0, "y":0.0, "z":0.0}}
 
     def connect(self, host='localhost', port=9090):
         
@@ -145,7 +147,7 @@ class ROS_StreamWorker(QObject):
     def _velocity_msg_callback(self, velocity:dict[str,dict[str,float]]):
         #Send the new velocity command to the device 
         self.cmd_vel_publisher.publish(velocity)
-        self.last_velocity = velocity  # Store the last velocity command for use in the fake robot update
+        self._last_velocity = velocity  # Store the last velocity command for use in the fake robot update
         
     
     def push_params(self, params: dict):    

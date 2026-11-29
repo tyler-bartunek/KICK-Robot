@@ -6,8 +6,9 @@ from gui import MainWindow
 #Dupe classes to simulate the robot and its modules, as well as th ROS and DNS workers
 #These are used for testing the GUI without requiring a real robot or network connection.
 from testing.fake_robot import FakeRobot, FakeModule
-from testing.fake_connection import FakeAvailabilityMonitor, FakeDNSWorker, FakeROSWorker
+from testing.fake_connection import FakeAvailabilityMonitor, FakeDNSWorker
 from testing.fake_stream import FakeStreamWorker
+
 
 def _bot_state(ids, voltage=12.0):
     """Build a BotState-shaped dict. `ids` maps slot -> hardware ID for occupied slots."""
@@ -20,7 +21,7 @@ def _bot_state(ids, voltage=12.0):
     }
     
 
-def default_scenario(tick):
+def default_scenario():
     """Describe a default scenario for testing purposes. 
     
     """
@@ -35,10 +36,14 @@ def default_scenario(tick):
     
     #Insantiate the gui and run the update loop for a few ticks, checking that the GUI state matches the expected state of the robot.
     app = QApplication(sys.argv)
-    window = MainWindow(ros_worker_class=FakeStreamWorker, dns_worker_class=FakeDNSWorker, availability_monitor_class=FakeAvailabilityMonitor)
+    window = MainWindow(ros_worker_class=lambda: FakeStreamWorker(robot), dns_worker_class=FakeDNSWorker, availability_monitor_class=FakeAvailabilityMonitor)
+    #Throw in some stuff to add the fake robot into the mix
     window.show()
     sys.exit(app.exec())
     
     #TODO: Consider adding things to the default scenario, such as the voltage dropping or specific module info getting updated
     # to create a more dynamic test scenario. For now, we'll check that the fake classes are working
     # and that the GUI development can advance accordingly.
+    
+if __name__ == "__main__":
+    default_scenario()

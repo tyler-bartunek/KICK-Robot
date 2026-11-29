@@ -113,12 +113,15 @@ class MainWindow(QMainWindow):
         self.dns_worker = self.dns_worker_class()
         self.dns_worker.moveToThread(self._dns_thread)
         self._dns_thread.start()
-        self.dns_worker.start_discovery()
+        
         self.dns_worker.device_discovered.connect(self.bottom_section.fault_log.update_faults)
         self.dns_worker.device_discovered.connect(self._on_device_found)
+        self.dns_worker.start_discovery()
+        
         
     def _on_device_found(self, hostname: str):
             
+       
         if hostname in self._known_robots:
             return  # Already listed
 

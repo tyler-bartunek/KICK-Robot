@@ -1,5 +1,6 @@
 
 from connection import RobotAvailabilityMonitor, DNSWorker, RobotProfileManager, RobotProfile
+from time import sleep
 
 
 class FakeAvailabilityMonitor(RobotAvailabilityMonitor):
@@ -11,53 +12,24 @@ class FakeAvailabilityMonitor(RobotAvailabilityMonitor):
         
     
     def track_availability(self, fast_interval=0.5, slow_interval=7.0, warmup=2.0):
-            was_available = False
-            self.profile.bridge_available = True  # Assume available until proven otherwise
+        
+            self.bridge_available.emit(self.profile.hostname, True)
+            # was_available = False
+            # self.profile.bridge_available = True  # Assume available until proven otherwise
             
-            while self.profile.bridge_available:  # tracking-lifetime condition still TBD, per earlier
-                # Simulate availability changes for testing
-                if not was_available:
-                    was_available = True
-                    self.profile.bridge_available = True
-                    self.bridge_available.emit(self.profile.hostname, True)
-                else:
-                    was_available = False
-                    self.profile.bridge_available = False
-                    self.bridge_available.emit(self.profile.hostname, False)
+            # while self.profile.bridge_available:  # tracking-lifetime condition still TBD, per earlier
+            #     # Simulate availability changes for testing
+            #     if not was_available:
+            #         was_available = True
+            #         self.profile.bridge_available = True
+            #         self.bridge_available.emit(self.profile.hostname, True)
+            #     else:
+            #         was_available = False
+            #         self.profile.bridge_available = False
+            #         self.bridge_available.emit(self.profile.hostname, False)
                     
     #Stop method inherited from RobotAvailabilityMonitor, no need to override
-    
-class FakemDNSBrowser:
-    """
-    A fake implementation of the mDNS browser for testing purposes.
-    """
-    def __init__(self):
-        self.services = {}
-    
-    def add_service(self, service_type, name, info):
-        self.services[name] = info
-    
-    def remove_service(self, service_type, name):
-        if name in self.services:
-            del self.services[name]
             
-class FakeServiceStateChange:
-    """
-    A fake implementation of the ServiceStateChange class for testing purposes.
-    """
-    Added = "added"
-    Updated = "updated"
-    
-class FakeServiceInfo:
-    """
-    A fake implementation of the ServiceInfo class for testing purposes.
-    """
-    def __init__(self, server, port):
-        self.server = server
-        self.port = port
-    
-    def parsed_addresses(self):
-        return ["127.0.0.1"]
     
         
 class FakeDNSWorker(DNSWorker):
@@ -65,10 +37,21 @@ class FakeDNSWorker(DNSWorker):
     """
     A fake implementation of the DNSWorker class for testing purposes.
     """
-    def __init__(self):
-        super().__init__()
+    def __init__(self, parent = None):
+        super().__init__(parent)
         
     def start_discovery(self):
-            # Start the Zeroconf service browser to discover KICK-robots on the local network.
-            self.browser = FakemDNSBrowser(self.zeroconf, "_kickbot._tcp.local.", handlers=[self.on_service_state_change])
+            # Fake the discovery process. 
+            # Normally this involves zeroconf, but no need for a robot that isn't real.
+            hostname = "fakekick_test_01"
+            port = 9090
+            self.device_info[hostname] = {'ip_address': '127.0.0.1', 'port': port}
+            
+            print(f"Discovered robot: {hostname}:{port}")
+            self.device_discovered.emit(hostname)  # Emit signal to notify that a new robot has been discovered
+            
+    # Window closing behavior still governed by parent class, still need to do so because parent class still creates 
+    # a zeroconf instance
+            
+    
     

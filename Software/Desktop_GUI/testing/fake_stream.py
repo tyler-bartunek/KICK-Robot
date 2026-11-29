@@ -56,12 +56,13 @@ class FakeTopic:
 
 class FakeStreamWorker(ROS_StreamWorker):
 
-    def __init__(self, robot: FakeRobot, interval_ms=50, parent=None):
+    def __init__(self, robot: FakeRobot, interval_ms = 50, parent=None):
+        
         super().__init__(parent)
-        self._interval_ms = interval_ms
         self._timer = None
         self._tick = 0
         self._robot = robot
+        self._interval_ms = interval_ms
 
     def connect(self, host="localhost", port=9090):
         self.client = FakeROSClient(self._robot)
@@ -69,6 +70,7 @@ class FakeStreamWorker(ROS_StreamWorker):
 
         self.bot_state_subscriber = FakeTopic(self.client, "/bot_state", "kickbot_interfaces/msg/BotState")
         self.bot_state_subscriber.subscribe(self._bot_state_callback)
+        self.receive_time = perf_counter()
         self.rosout_subscriber = FakeTopic(self.client, "/rosout", "rcl_interfaces/msg/Log")
         self.rosout_subscriber.subscribe(self.log_callback)
         self.cmd_vel_publisher = FakeTopic(self.client, "/cmd_vel", "geometry_msgs/Twist")
@@ -92,13 +94,12 @@ class FakeStreamWorker(ROS_StreamWorker):
             #Publish with the value currently being sent to the ROS StreamWorker via the _velocity_msg_callback.
             #This velocity is passed from a signal within the planner, and is the same velocity that would be sent to a real robot if connected.
             self._robot.update(self._last_velocity)
-            pass
         else:
             # If cmd_vel is not advertised, we can still update the robot with zero velocity.
             self._robot.update({"linear": {"x": 0.0, "y": 0.0, "z": 0.0}, "angular": {"x": 0.0, "y": 0.0, "z": 0.0}})
         
         # Emit the bot_state and log callbacks with the updated fake robot message
-        self.bot_state_callback(self._robot.message["bot_state"])
+        self._bot_state_callback(self._robot.message["bot_state"])
         self.log_callback(self._robot.message["rosout"])
         
     # #Override the bot_state and log callbacks to use the fake robot's message instead of real ROS messages
