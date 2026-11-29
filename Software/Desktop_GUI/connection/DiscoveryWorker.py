@@ -20,7 +20,6 @@ class DNSWorker(QObject):
         
         #Start the discovery process when the DNSWorker is initialized.
         self.device_info:dict[str,dict] = {}
-        self.start_discovery()
         
     def start_discovery(self):
         # Start the Zeroconf service browser to discover KICK-robots on the local network.
@@ -41,9 +40,6 @@ class DNSWorker(QObject):
         info = self.zeroconf.get_service_info(service_type, name)
 
         if info:
-            # self.hostname = info.server
-            # self.ip_address = info.parsed_addresses()[0]
-            # self.port = info.port
             
             #Use the hostname as the primary key
             hostname = info.server

@@ -15,12 +15,16 @@ from gui._section_title_bar import TitleBar, RobotItem
 from gui._section_toolbar import Toolbar
 
 # Local imports: Device adding
-from connection import DNSWorker, RobotProfile, RobotProfileManager, RobotAvailabilityMonitor
+from connection import (DNSWorker, RobotProfile, RobotProfileManager, 
+                        RobotAvailabilityMonitor)
 
-from planning import SessionManager, Session
+from kick_core import IMG_DIR
 
 # Local imports: ROS worker
-from ros_bridge.ROS_Stream import ROS_StreamWorker #REMOVE
+from ros_bridge.ROS_Stream import ROS_StreamWorker
+
+# Local imports: Motion planning
+from planning import SessionManager, Session
 
 # Local imports: central canvas
 from gui._section_middle import MiddleSection
@@ -29,14 +33,27 @@ from gui._section_middle import MiddleSection
 from gui._section_bottom import BottomSection
 
 
-IMG_DIR = Path(__file__).parent.parent / "assets" / "img"
-
-
 class MainWindow(QMainWindow):
     
     
-    def __init__(self):
+    def __init__(self, parent=None, ros_worker_class=ROS_StreamWorker, dns_worker_class=DNSWorker, availability_monitor_class=RobotAvailabilityMonitor):
+        """
+        Initialize the MainWindow.
+
+        Args:
+            parent: The parent widget.
+            ros_worker_class: The class to use for the ROS worker.
+            dns_worker_class: The class to use for the DNS worker.
+            availability_monitor_class: The class to use for the availability monitor.
+        """
         super().__init__()
+        
+        #TODO: Add ROS steam worker and discovery worker object types as input arguments to the MainWindow constructor, 
+        # so that they can be mocked for testing purposes. This will allow for easier unit testing of the MainWindow class 
+        # without requiring a live ROS connection or network discovery.
+        self.ros_worker_class = ros_worker_class
+        self.dns_worker_class = dns_worker_class
+        self.availability_monitor_class = availability_monitor_class
 
         self.setWindowTitle("KICK Robot Desktop")
         self.resize(1280, 720)
@@ -93,15 +110,18 @@ class MainWindow(QMainWindow):
         
         #Initialize the DiscoveryWorker to discover devices on the network
         self._dns_thread = QThread(self)
-        self.dns_worker = DNSWorker()
+        self.dns_worker = self.dns_worker_class()
         self.dns_worker.moveToThread(self._dns_thread)
         self._dns_thread.start()
-        self.dns_worker.start_discovery()
+        
         self.dns_worker.device_discovered.connect(self.bottom_section.fault_log.update_faults)
         self.dns_worker.device_discovered.connect(self._on_device_found)
+        self.dns_worker.start_discovery()
+        
         
     def _on_device_found(self, hostname: str):
             
+       
         if hostname in self._known_robots:
             return  # Already listed
 
@@ -111,13 +131,13 @@ class MainWindow(QMainWindow):
         #Temporary override for ROS, TODO: Find way to specify port
         
         profile = RobotProfile(hostname=hostname, port= 9090, ip_address= ip_address)
-        monitor = RobotAvailabilityMonitor(profile)
+        monitor = self.availability_monitor_class(profile)
         self.monitor_threads[hostname] = QThread()
         monitor.moveToThread(self.monitor_threads[hostname])
         
         
         robot_item = RobotItem(name=hostname, profile = profile)
-        self.profile_manager.add_or_update(profile, ROS_StreamWorker())
+        self.profile_manager.add_or_update(profile, self.ros_worker_class())
         
         monitor.bridge_available.connect(lambda host, avail: robot_item.set_available(avail))
         robot_item.connect_robot.connect(self._on_robot_selected)
