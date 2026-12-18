@@ -18,6 +18,7 @@ class ROS_StreamWorker(QObject):
     Manages the ROS connection and subscriptions, and emits signals to update the GUI.
     """
     # Define signals to communicate with the GUI
+    connect_requested = pyqtSignal(str, int)
     connection_failed = pyqtSignal(str)
     connection_lost = pyqtSignal(str)
     request_disconnect = pyqtSignal(bool)
@@ -41,6 +42,8 @@ class ROS_StreamWorker(QObject):
         self.cmd_vel_publisher = None
         
         self._last_velocity = {"linear":{"x":0.0, "y":0.0, "z":0.0}, "angular":{"x":0.0, "y":0.0, "z":0.0}}
+        
+        self.connect_requested.connect(self.connect)
 
     @pyqtSlot(str, int)
     def connect(self, host='localhost', port=9090):
@@ -144,11 +147,19 @@ class ROS_StreamWorker(QObject):
         for vel_type in ['linear', 'angular']:
             for basis in ['x', 'y', 'z']:
                 self.pose[vel_type][basis] += velocity.get(vel_type, {}).get(basis, 0.0) * self.dt
+              
+    @pyqtSlot(bool)  
+    def zero_pose(self, manual_reset: bool = True) -> None:
+        """
+        Reset the pose to zero.
+        If manual_reset is True, it indicates that the reset was triggered manually by the user.
+        """
+        self.pose = {vel: {basis: 0.0 for basis in ['x', 'y', 'z']} for vel in ['linear', 'angular']}
 
-    def _velocity_msg_callback(self, velocity:dict[str,dict[str,float]]):
+    @pyqtSlot(dict)
+    def _velocity_msg_callback(self, velocity:dict[str, dict[str,float]]):
         #Send the new velocity command to the device 
         self.cmd_vel_publisher.publish(velocity)
-        print(f"ROS_StreamWorker: Published velocity command: {velocity}")
         self._last_velocity = velocity  # Store the last velocity command for use in the fake robot update
         
     

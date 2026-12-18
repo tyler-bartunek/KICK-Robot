@@ -69,7 +69,7 @@ class OrientationWidget(QWidget):
     Shows compass canvas + yaw angle + X/Y position + zero button.
     """
 
-    zeroed = pyqtSignal()   # emitted when user presses Zero
+    zeroed = pyqtSignal(bool)   # emitted when user presses Zero
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -123,7 +123,7 @@ class OrientationWidget(QWidget):
         return {"layout": layout, "value": val_lbl}
 
     def _on_zero(self):
-        self.zeroed.emit()
+        self.zeroed.emit(True)
         self.update_pose((0.0, 0.0, 0.0))
 
     # ------------------------------------------------------------------

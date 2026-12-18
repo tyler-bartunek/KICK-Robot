@@ -5,7 +5,7 @@ It subclasses the real worker, so the real parsing code (_bot_state_callback,
 log_callback) runs unchanged and all signals are inherited -- the fake cannot
 drift from the real signal surface. Only the transport (roslibpy) is replaced.
 """
-from PyQt6.QtCore import QTimer
+from PyQt6.QtCore import QTimer, pyqtSlot
 from time import perf_counter
 
 from ros_bridge.ROS_Stream import ROS_StreamWorker
@@ -67,6 +67,7 @@ class FakeStreamWorker(ROS_StreamWorker):
         self._robot = robot
         self._interval_ms = interval_ms
 
+    @pyqtSlot(str, int)
     def connect(self, host="localhost", port=9090):
         self.client = FakeROSClient(self._robot)
         self.client.run()

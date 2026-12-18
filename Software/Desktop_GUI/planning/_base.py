@@ -1,6 +1,6 @@
 
 
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot
 
 from ros_bridge import ROS_StreamWorker
 
@@ -19,14 +19,23 @@ class Session(QObject):
     """
     
     def __init__(self, hostname: str, bridge:ROS_StreamWorker, parent=None):
+        super().__init__(parent)
         self.name = hostname
         self.ros_bridge = bridge # This will be set when the ROS bridge is connected
         self.planner:Planner = None  # This will be set when the planner is initialized
+     
+    @pyqtSlot(QObject)   
+    def assign_planner(self, planner:Planner):
         
-    def assign_planner(self, type:str):
-        
-        self.planner = widget_types[type].planner
-        self.planner.velocity_command.connect(lambda velocity: self.ros_bridge._velocity_msg_callback(velocity))
+        if self.planner is not None:
+            # Disconnect the old planner's velocity_command signal from the ROS bridge
+            try:
+                self.planner.velocity_command.disconnect(self.ros_bridge._velocity_msg_callback)
+            except TypeError:
+                # This exception occurs if the signal was not connected, which is fine.
+                pass
+        self.planner = planner
+        self.planner.velocity_command.connect(self.ros_bridge._velocity_msg_callback)
         
 
 

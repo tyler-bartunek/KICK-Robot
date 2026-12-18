@@ -14,8 +14,9 @@ class ControlWidget(QWidget):
     """
 
     control_mode = pyqtSignal(str)
+    planner_changed = pyqtSignal(QObject)
     
-    CONTROL_MODES = {"Manual":Manual_Control}
+    CONTROL_MODES = {"manual":Manual_Control}
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -63,5 +64,7 @@ class ControlWidget(QWidget):
         mode = self.control_selector.currentText()
         self.control_mode.emit(mode)
         control_widget = self.CONTROL_MODES[mode](self)
+        self.planner_changed.emit(control_widget.planner)
         
         return control_widget
+    

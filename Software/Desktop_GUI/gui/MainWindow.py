@@ -210,7 +210,7 @@ class MainWindow(QMainWindow):
  
         # Start connection when thread starts
         host = self.profile_manager.get_address(hostname)
-        self._ros_threads[hostname].started.connect(ros_worker.connect)
+        ros_worker.connect_requested.emit(host, 9090)
         self.bottom_section.fault_log.update_faults(f"GUI: Connection established, wiring signals")
         
         #Start the control session
@@ -228,6 +228,7 @@ class MainWindow(QMainWindow):
         
         #And now the telemetry widget
         ros_worker.last_pose.connect(self.bottom_section.orientation.update_pose)
+        self.bottom_section.orientation.zeroed.connect(ros_worker.zero_pose)
         
         #Connect the fault log
         ros_worker.log_message.connect(self.bottom_section.fault_log.update_faults)
@@ -242,7 +243,7 @@ class MainWindow(QMainWindow):
  
         # Wire the control dropdown to change the session type. I think this also connects the 
         # control widget/session to the cmd_vel topic.
-        self.bottom_section.control.control_mode.connect(session.assign_planner)
+        session.assign_planner(self.bottom_section.control.control_widget.planner)
         
         #Wire the disconnect signal
         ros_worker.request_disconnect.connect(ros_worker.disconnect, Qt.ConnectionType.BlockingQueuedConnection)

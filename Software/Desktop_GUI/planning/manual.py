@@ -17,6 +17,15 @@ class Manual_Control(QWidget):
     # Jog speed (m/s and rad/s) — tune per platform
     JOG_LINEAR  = 0.3
     JOG_ANGULAR = 0.5
+    
+    _KEY_VEL = {
+        _Qt.Key.Key_Up:    ('linear', 'y',  JOG_LINEAR),
+        _Qt.Key.Key_Down:  ('linear', 'y', -JOG_LINEAR),
+        _Qt.Key.Key_Left:  ('linear', 'x', -JOG_LINEAR),
+        _Qt.Key.Key_Right: ('linear', 'x',  JOG_LINEAR),
+        _Qt.Key.Key_R:     ('angular', 'z', -JOG_ANGULAR),
+        _Qt.Key.Key_E:     ('angular', 'z',  JOG_ANGULAR),
+    }
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -55,6 +64,8 @@ class Manual_Control(QWidget):
         lower.addLayout(self._build_vel_readout())
         outer.addLayout(lower)
         outer.addStretch()
+        
+        self._held = set()  # Track currently held keys for velocity adjustments
 
     def _build_dpad(self) -> QVBoxLayout:
         grid_layout = QVBoxLayout()
@@ -150,7 +161,7 @@ class Manual_Control(QWidget):
         self._zero_and_send()
         
     def _zero_and_send(self):
-        
+
         vel_types = ['linear','angular']
         components = ['x', 'y', 'z']
         for vel in vel_types:
@@ -174,24 +185,27 @@ class Manual_Control(QWidget):
         #R: clockwise
         #E: CCW
         
-        mapping = {
-            _Qt.Key.Key_Up:    ('linear', 'y', self.JOG_LINEAR),
-            _Qt.Key.Key_Down:  ('linear', 'y', -self.JOG_LINEAR),
-            _Qt.Key.Key_Left:  ('linear', 'x', -self.JOG_LINEAR),
-            _Qt.Key.Key_Right: ('linear', 'x', self.JOG_LINEAR),
-            _Qt.Key.Key_R: ('angular', 'z', -self.JOG_ANGULAR),
-            _Qt.Key.Key_E: ('angular', 'z', self.JOG_ANGULAR),
-        }
-        if key in mapping:
-            vel_type, component, adjustment = mapping[key]
-            self.adjust_velocity(vel_type, component, adjustment)
-            self.send_vel(self.planner.velocity)
+        if key in self._KEY_VEL:
+            vel_type, component, adjustment = self._KEY_VEL[key]
+            self._held.add(key)
+            self.apply_held()
 
     def handle_key_release(self, key):
-        from PyQt6.QtCore import Qt as _Qt
-        if key in (_Qt.Key.Key_Up, _Qt.Key.Key_Down,
-                   _Qt.Key.Key_Left, _Qt.Key.Key_Right):
-            self.send_vel(self.planner.ZERO_VEL)
+        if key in self._held:
+            self._held.discard(key)
+            self.apply_held()
+
+            
+    def apply_held(self):
+        #Adjust velocity based on currently held keys
+        #This is called from handle_key_press and handle_key_release to update the velocity based on the currently held keys.
+        #Reset velocity to zero before applying held keys
+        for vel_type in ['linear','angular']:
+            for component in ['x', 'y', 'z']:
+                self.adjust_velocity(vel_type, component, 0.0)
+        for key in self._held:
+            self.adjust_velocity(*self._KEY_VEL[key])
+        self.send_vel(self.planner.velocity)
             
     
     def adjust_velocity(self, vel_type:str, component:str, adjustment:float):
