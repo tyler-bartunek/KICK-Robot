@@ -21,6 +21,9 @@ class FakeROSClient:
 
     def run(self):
         self.is_connected = True
+        
+    def connect(self):
+        self.is_connected = True
 
     def terminate(self):
         self.is_connected = False
@@ -101,69 +104,6 @@ class FakeStreamWorker(ROS_StreamWorker):
         # Emit the bot_state and log callbacks with the updated fake robot message
         self._bot_state_callback(self._robot.message["bot_state"])
         self.log_callback(self._robot.message["rosout"])
-        
-    # #Override the bot_state and log callbacks to use the fake robot's message instead of real ROS messages
-    # def bot_state_callback(self, message: dict):
-    #     """
-    #     Parse BotState and emit bot_state_updated(list[dict]).
- 
-    #     Expected ROS message fields:
-    #         active_devices : bool[6]  — True = slot occupied
-    #         device_ids     : int[6]   — hardware ID per slot
-    #         voltage        : float    — voltage readout from ADC for battery monitoring
-    #         velocity       : Twist    — estimated COM velocity of the robot
-    #     """
-    #     self.dt = perf_counter() - self.receive_time
-    #     self.message_speed.emit( 1.0 / (self.dt) )  # Calculate and emit the message speed in Hz
-        
-    #     active = message.get('active_paths', [False] * 6)
-    #     device_ids = message.get('device_ids', [0] * 6)
-    #     voltage = message.get('voltage', 3.3)
-    #     velocity = message.get('velocity', {"linear": {"x": 0.0, "y": 0.0, "z": 0.0}, "angular": {"x": 0.0, "y": 0.0, "z": 0.0}})
-        
-    #     bot_state = {
-    #         "active_devices": active,
-    #         "device_ids": device_ids,
-    #         "voltage": voltage,
-    #         "velocity": velocity
-    #     }
-        
-    #     self.bot_state_updated.emit(bot_state)
-
-    # def log_callback(self, message: dict):
-    #     """
-    #     Parse Log and emit log_updated(list[dict]).
- 
-    #     Expected ROS message fields:
-    #         level : int    — log level (0=DEBUG, 1=INFO, 2=WARN, 3=ERROR, 4=FATAL)
-    #         name  : string — name of the node that generated the log
-    #         msg   : string — the log message
-    #         topics: list   — list of topics associated with the log
-    #     """
-    #     message = self._robot.message["rosout"]
-        
-    #     levels = {10: "DEBUG", 20: "INFO", 30: "WARN", 40: "ERROR", 50: "FATAL"}
-                
-    #     level_num = message.get('level', 0)
-    #     level_name = levels.get(level_num, f"UNKNOWN({level_num})")
-    #     node_name = message.get('name', 'unknown_node')
-    #     log_text = message.get('msg', '')
-    
-    #     self.log_message.emit(f"[{node_name}]: {log_text}", level_name)
-        
-    # def compute_pose(self, velocity: dict[str, dict[str, float]]) -> None:
-    #         """
-    #         Compute the new pose based on the current velocity and time delta.
-    #         This is a simple dead reckoning calculation.
-    #         """
-    #         # Initialize pose if not already present
-    #         if not hasattr(self, 'pose'):
-    #             self.pose = {vel: {basis: 0.0 for basis in ['x', 'y', 'z']} for vel in ['linear', 'angular']}
-            
-    #         # Update pose based on velocity and time delta
-    #         for vel_type in ['linear', 'angular']:
-    #             for basis in ['x', 'y', 'z']:
-    #                 self.pose[vel_type][basis] += velocity.get(vel_type, {}).get(basis, 0.0) * self.dt
     
 
     def disconnect(self, confirm:bool):

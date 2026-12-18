@@ -1,5 +1,5 @@
 
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot
 import roslibpy
 
 from kick_core import MODULE_TYPE_MAP  # Import the module type map from kick_core
@@ -42,6 +42,7 @@ class ROS_StreamWorker(QObject):
         
         self._last_velocity = {"linear":{"x":0.0, "y":0.0, "z":0.0}, "angular":{"x":0.0, "y":0.0, "z":0.0}}
 
+    @pyqtSlot(str, int)
     def connect(self, host='localhost', port=9090):
         
         #Initialize the ROS client
@@ -147,6 +148,7 @@ class ROS_StreamWorker(QObject):
     def _velocity_msg_callback(self, velocity:dict[str,dict[str,float]]):
         #Send the new velocity command to the device 
         self.cmd_vel_publisher.publish(velocity)
+        print(f"ROS_StreamWorker: Published velocity command: {velocity}")
         self._last_velocity = velocity  # Store the last velocity command for use in the fake robot update
         
     

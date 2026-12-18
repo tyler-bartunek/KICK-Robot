@@ -210,11 +210,12 @@ class MainWindow(QMainWindow):
  
         # Start connection when thread starts
         host = self.profile_manager.get_address(hostname)
-        self._ros_threads[hostname].started.connect(lambda: ros_worker.connect(host=host, port=9090))
+        self._ros_threads[hostname].started.connect(ros_worker.connect)
         self.bottom_section.fault_log.update_faults(f"GUI: Connection established, wiring signals")
         
         #Start the control session
         session = Session(hostname, ros_worker)
+        self.control_session_manager.add_or_update(session)
  
         # Wire bus_state -> RightPanel
         ros_worker.bot_state_updated.connect(self.middle_section.right_panel.refresh_devices)

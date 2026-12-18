@@ -1,3 +1,13 @@
+'''
+This file is used for testing the GUI without requiring a real robot or network connection. It uses fake 
+classes to simulate the robot and its modules, as well as the ROS and DNS workers. The default_scenario 
+function sets up a default scenario for testing purposes, where a fake robot with an X-configuration mecanum 
+setup is created and connected to the GUI. The GUI is then run in a QApplication loop, allowing for testing 
+of the GUI's functionality and behavior.
+
+Run from project root (Desktop_GUI) using py -m tests.default
+'''
+
 #Base functionality
 import sys
 from PyQt6.QtWidgets import QApplication
@@ -10,15 +20,15 @@ from testing.fake_connection import FakeAvailabilityMonitor, FakeDNSWorker
 from testing.fake_stream import FakeStreamWorker
 
 
-def _bot_state(ids, voltage=12.0):
-    """Build a BotState-shaped dict. `ids` maps slot -> hardware ID for occupied slots."""
-    return {
-        "active_paths": [slot in ids for slot in range(6)],
-        "device_ids": [ids.get(slot, 0) for slot in range(6)],
-        "voltage": voltage,
-        "velocity": {"linear": {"x": 0.0, "y": 0.0, "z": 0.0},
-                     "angular": {"x": 0.0, "y": 0.0, "z": 0.0}},
-    }
+# def _bot_state(ids, voltage=12.0):
+#     """Build a BotState-shaped dict. `ids` maps slot -> hardware ID for occupied slots."""
+#     return {
+#         "active_paths": [slot in ids for slot in range(6)],
+#         "device_ids": [ids.get(slot, 0) for slot in range(6)],
+#         "voltage": voltage,
+#         "velocity": {"linear": {"x": 0.0, "y": 0.0, "z": 0.0},
+#                      "angular": {"x": 0.0, "y": 0.0, "z": 0.0}},
+#     }
     
 
 def default_scenario():
